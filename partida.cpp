@@ -173,8 +173,16 @@ bool Partida::mejorarDefensa(int i) {
       dinero -= costoMejora;
       defensas[i].mejorarNivel();
       return true;}
-      int Partida::getCantidadDefensas() const {
+int Partida::getCantidadDefensas() const {
       return (int)defensas.size();}
+bool Partida::posicionOcupada(int posicion) const {
+    for (int i = 0; i < getCantidadDefensas(); i++) {
+        if (defensas[i].getPosicion() == posicion) {
+            return true;
+        }
+    }
+    return false;
+}
 void Partida::mostrarDefensas() const {
       if (defensas.empty()) {
       std::cout << "No hay defensas construidas." << std::endl;
@@ -409,3 +417,42 @@ void Partida::liberarMemoria() {
       for (int i = 0; i < (int)oleadas.size(); i++) {
       oleadas[i].liberarEnemigos();}
       oleadas.clear();}
+const DefensaColocada& Partida::getDefensaColocada(int indice) const
+      {
+      return defensas.at(indice);
+      }
+   const Oleada* Partida::getOleadaActual() const
+{
+    if (indiceOleada >= 0 &&
+        indiceOleada < (int)oleadas.size())
+    {
+        return &oleadas[indiceOleada];
+    }
+
+    return nullptr;
+}
+
+int Partida::getResistenciaMaxima() const
+{
+    return fortaleza.getResistenciaMaxima();
+}
+
+string Partida::getNombreEvento() const
+{
+    if (eventoActual.estaActivo())
+    {
+        return eventoActual.getNombre();
+    }
+
+    return "";
+}
+
+string Partida::getDescripcionEvento() const
+{
+    if (eventoActual.estaActivo())
+    {
+        return eventoActual.getDescripcion();
+    }
+
+    return "";
+}
