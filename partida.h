@@ -26,6 +26,7 @@ float tiempoEvento = 0.0f;
     bool oleadaIniciada;
     chrono::steady_clock::time_point ultimaActualizacion;
 public:
+    bool posicionOcupada(int posicion) const;
     Partida();
     Partida(int idPartida, int idJugador, int dificultad);
     void iniciarOleada();
@@ -51,10 +52,16 @@ public:
     void setEstado(const string& estado);
     void mostrarDefensas() const;
     int getCantidadDefensas() const;
+    const DefensaColocada& getDefensaColocada(int indice) const;
     void generarEvento();
     void aplicarEvento();
     void finalizarEvento();
     void mostrarEvento() const;
+    // Informacion para la interfaz grafica
+    const Oleada* getOleadaActual() const;
+    int getResistenciaMaxima() const;
+    string getNombreEvento() const;
+    string getDescripcionEvento() const;
 };
 
 #endif
