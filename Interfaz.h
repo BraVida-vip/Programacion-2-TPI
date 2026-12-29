@@ -1,6 +1,6 @@
 #ifndef INTERFAZ_H
 #define INTERFAZ_H
-
+#include "Jugador.h"
 #include <SFML/Graphics.hpp>
 #include <string>
 class Partida;
@@ -49,24 +49,28 @@ private:
     sf::Text textosConstruccion[5];
 
 public:
-
+    void mostrarEstadisticasFinales(const Partida& partida,
+                              const Jugador& jugador);
+    // Pantalla de combate
+    void dibujarCombate(const Partida& partida);
+    void mostrarOleada(Partida& partida);
     Interfaz();
     void dibujarMenuPosicion(const Partida& partida);
     int mostrarMenuPosicion(const Partida& partida);
     // Ingreso grafico del jugador
     std::string mostrarIngresoJugador();
     void dibujarIngresoJugador();
-
+    void mostrarMensaje(const std::string& mensaje, bool exito);
     // Control de ventana
     void cerrarVentana();
     void ocultarVentana();
     void mostrarVentana();
     bool estaAbierta() const;
     void procesarEventos();
-
     // Menu de inicio
     void dibujarMenu();
     int mostrarMenuInicio();
+    void mostrarRecursos(const Partida& partida);
 
     // Menu principal
     void dibujarMenuPrincipal();
@@ -75,6 +79,8 @@ public:
     // Menu de construccion
     void dibujarMenuConstruccion();
     int mostrarMenuConstruccion();
+    // Menu de mejora de defensas
+    int mostrarMenuMejora(const Partida& partida);
 };
 
 #endif
