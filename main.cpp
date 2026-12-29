@@ -1,12 +1,9 @@
 #include <iostream>
-#include <chrono>
-
 #ifdef _WIN32
 #include <windows.h>
 #else
 #include <unistd.h>
 #endif
-
 #include "Partida.h"
 #include "IngresoJugador.h"
 #include "ArchivoJugadores.h"
@@ -14,6 +11,7 @@
 #include "Muralla.h"
 #include "ArchivoPartidas.h"
 #include "Interfaz.h"
+#include <string>
 using namespace std;
 
 // Pausa portable (no depende de <thread>)
@@ -25,29 +23,14 @@ void pausa(int milisegundos)
     usleep(milisegundos * 1000);
 #endif
 }
-
-void mostrarMenu(const Partida& partida)
-{
-    cout << "\n========================================" << endl;
-    cout << "   DEFENSA DE ELDORIA - DIA " << partida.getDia() << " de 7" << endl;
-    cout << "========================================" << endl;
-    cout << "  1. Construir defensa" << endl;
-    cout << "  2. Mejorar defensa" << endl;
-    cout << "  3. Ver recursos" << endl;
-    cout << "  4. Reparar fortaleza" << endl;
-    cout << "  5. Iniciar oleada" << endl;
-    cout << "  6. Guardar partida" << endl;
-    cout << "  7. Salir" << endl;
-    cout << "----------------------------------------" << endl;
-    cout << "Seleccione una opcion: ";
-}
-
-void construirDefensa(Partida& partida, int tipo, int posicion)
+void construirDefensa(Partida& partida, Interfaz& interfaz,
+                      int tipo, int posicion)
 {
     if (tipo < 1 || tipo > 4)
         return;
 
     Defensa* d = nullptr;
+
     int id = partida.getCantidadDefensas() + 1;
 
     if (tipo == 1)
@@ -61,71 +44,64 @@ void construirDefensa(Partida& partida, int tipo, int posicion)
 
     if (partida.getDinero() < d->getCosto())
     {
-        cout << "No alcanza el oro (necesitas "
-             << d->getCosto() << ")." << endl;
+        interfaz.mostrarMensaje(
+            "No alcanza el oro. Necesitas " +
+            std::to_string(d->getCosto()) + ".",
+            false
+        );
 
         delete d;
         return;
     }
 
+    string nombre = d->getNombre();
+
+    int cantidadAnterior = partida.getCantidadDefensas();
+
     partida.construirDefensa(d, posicion);
 
-    cout << d->getNombre() << " construida." << endl;
+    if (partida.getCantidadDefensas() > cantidadAnterior)
+    {
+        interfaz.mostrarMensaje(
+            nombre + " construida correctamente.",
+            true
+        );
+    }
+    else
+    {
+        interfaz.mostrarMensaje(
+            "No se pudo construir la defensa.",
+            false
+        );
+    }
 }
 
 // 2. MEJORAR DEFENSA
-void mejorarDefensa(Partida& partida)
+void mejorarDefensa(Partida& partida, Interfaz& interfaz)
 {
-    if (partida.getCantidadDefensas() == 0)
-    {
-        cout << "Todavia no construiste defensas." << endl;
+    int n = interfaz.mostrarMenuMejora(partida);
+
+    if (n == 0)
         return;
-    }
-    cout << endl;
-    partida.mostrarDefensas();
-    cout << "Numero de defensa a mejorar (0 para cancelar): ";
-    int n;
-    cin >> n;
-    if (n >= 1 && n <= partida.getCantidadDefensas())
+
+    if (partida.mejorarDefensa(n - 1))
     {
-        if (partida.mejorarDefensa(n - 1))
-        {
-            cout << "Defensa mejorada." << endl;
-        }
-        else
-        {
-            cout << "No se pudo mejorar (oro insuficiente o nivel maximo)." << endl;
-        }
+        interfaz.mostrarMensaje(
+            "Defensa mejorada correctamente.",
+            true
+        );
+    }
+    else
+    {
+        interfaz.mostrarMensaje(
+            "Oro insuficiente o nivel maximo alcanzado.",
+            false
+        );
     }
 }
 
-// 5. INICIAR OLEADA (corre hasta que termina el dia o la partida)
-void correrOleada(Partida& partida)
-{
-    int diaInicial = partida.getDia();
 
-    cout << "\n>>> Comienza la oleada del dia " << diaInicial << "!" << endl;
-    partida.iniciarOleada();
 
-    int tick = 0;
-    while (partida.getDia() == diaInicial && !partida.partidaTerminada())
-    {
-        partida.actualizarPartida();
-        pausa(100);
-
-        tick++;
-        if (tick % 10 == 0)
-        {
-            cout << "  ... Castillo: " << partida.getResistencia()
-                 << " | Oro: " << partida.getDinero() << endl;
-        }
-    }
-
-    if (!partida.partidaTerminada())
-    {
-        cout << "\nOleada superada! Preparate para el dia " << partida.getDia() << "." << endl;
-    }
-}
 
 int main()
 {
@@ -194,7 +170,7 @@ do
 
     switch (opcion)
     {
-case 1:
+        case 1:
 {
     int tipoDefensa = interfaz.mostrarMenuConstruccion();
 
@@ -204,54 +180,94 @@ case 1:
 
         if (posicion != 0)
         {
-            construirDefensa(partida, tipoDefensa, posicion);
+            construirDefensa(partida, interfaz,
+                             tipoDefensa, posicion);
         }
     }
     else if (tipoDefensa == 4)
     {
-        // La muralla no necesita una posicion en el camino.
-        construirDefensa(partida, tipoDefensa, 0);
+        construirDefensa(partida, interfaz, tipoDefensa, 0);
     }
 
     break;
 }
 
         case 2:
-            mejorarDefensa(partida);
+        mejorarDefensa(partida, interfaz);
             break;
 
         case 3:
-            partida.verRecursos();
-            pausa(2000);
-            break;
+        interfaz.mostrarRecursos(partida);
+        break;
 
         case 4:
-            if (partida.repararFortaleza())
-            {
-                cout << "Fortaleza reparada (-30 oro)." << endl;
-            }
-            else
-            {
-                cout << "No se puede reparar (necesitas 30 oro y la fortaleza danada)." << endl;
-            }
-            pausa(2000);
-            break;
+{
+    if (partida.getResistencia() >= partida.getResistenciaMaxima())
+    {
+        interfaz.mostrarMensaje(
+            "La fortaleza ya tiene su resistencia al maximo.",
+            false
+        );
+    }
+    else if (partida.getDinero() < 30)
+    {
+        interfaz.mostrarMensaje(
+            "Oro insuficiente. Necesitas 30 monedas.",
+            false
+        );
+    }
+    else if (partida.repararFortaleza())
+    {
+        interfaz.mostrarMensaje(
+            "Fortaleza reparada correctamente!\n"
+            "Resistencia actual: " +
+            std::to_string(partida.getResistencia()) +
+            " / " +
+            std::to_string(partida.getResistenciaMaxima()) +
+            "\nOro restante: " +
+            std::to_string(partida.getDinero()),
+            true
+        );
+    }
+    else
+    {
+        interfaz.mostrarMensaje(
+            "No se pudo reparar la fortaleza.",
+            false
+        );
+    }
 
+    break;
+}
         case 5:
-            correrOleada(partida);
-            break;
+        interfaz.mostrarOleada(partida);
+         break;
 
         case 6:
-            if (partida.guardarPartida())
-            {
-                cout << "Partida guardada correctamente." << endl;
-            }
-            else
-            {
-                cout << "Error al guardar la partida." << endl;
-            }
-            pausa(2000);
-            break;
+{
+    if (partida.guardarPartida())
+    {
+        interfaz.mostrarMensaje(
+            "Partida guardada correctamente!\n"
+            "Dia actual: " +
+            std::to_string(partida.getDia()) +
+            "\nOro disponible: " +
+            std::to_string(partida.getDinero()) +
+            "\nPuntaje: " +
+            std::to_string(partida.getPuntaje()),
+            true
+        );
+    }
+    else
+    {
+        interfaz.mostrarMensaje(
+            "Error al guardar la partida.",
+            false
+        );
+    }
+
+    break;
+}
 
         case 7:
             cout << "Saliendo de Eldoria..." << endl;
@@ -264,7 +280,10 @@ case 1:
 }
 while (opcion != 7 && !partida.partidaTerminada());
 
-
+if (partida.partidaTerminada() && interfaz.estaAbierta())
+{
+    interfaz.mostrarEstadisticasFinales(partida, jugador);
+}
     // FIN DE PARTIDA
     if (partida.getEstado() == "Victoria")
     {
@@ -293,3 +312,4 @@ while (opcion != 7 && !partida.partidaTerminada());
 
     return 0;
 }
+
