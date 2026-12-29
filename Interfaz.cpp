@@ -1,5 +1,9 @@
 #include "Interfaz.h"
 #include "Partida.h"
+#include <vector>
+#include "Enemigo.h"
+#include "TORRES.h"
+#include "Muralla.h"
 
 Interfaz::Interfaz()
     : ventana(sf::VideoMode(1200, 800), "DEFENSA DE ELDORIA")
@@ -563,6 +567,930 @@ std::string Interfaz::mostrarIngresoJugador()
 
         dibujarIngresoJugador();
     }
-
-    return "";
+        return "";
 }
+
+    int Interfaz::mostrarMenuMejora(const Partida& partida)
+{
+    int cantidad = partida.getCantidadDefensas();
+
+    // Titulo
+    sf::Text tituloMejora;
+    tituloMejora.setFont(fuente);
+    tituloMejora.setString("MEJORAR DEFENSA");
+    tituloMejora.setCharacterSize(45);
+    tituloMejora.setFillColor(sf::Color(218, 165, 32));
+    tituloMejora.setPosition(350, 40);
+
+    // Oro disponible
+    sf::Text textoOro;
+    textoOro.setFont(fuente);
+    textoOro.setString("Oro disponible: " +
+                       std::to_string(partida.getDinero()));
+    textoOro.setCharacterSize(25);
+    textoOro.setFillColor(sf::Color(218, 165, 32));
+    textoOro.setPosition(450, 110);
+
+    // Botones y textos de las defensas
+    std::vector<sf::RectangleShape> botones(cantidad);
+    std::vector<sf::Text> textos(cantidad);
+
+    for (int i = 0; i < cantidad; i++)
+    {
+        const DefensaColocada& colocada =
+            partida.getDefensaColocada(i);
+
+        Defensa* defensa = colocada.getDefensa();
+
+        botones[i].setSize(sf::Vector2f(500, 70));
+
+        int columna = i % 2;
+        int fila = i / 2;
+
+        botones[i].setPosition(
+            80 + columna * 540,
+            170 + fila * 90
+        );
+
+        botones[i].setFillColor(sf::Color(90, 65, 35));
+
+        textos[i].setFont(fuente);
+        textos[i].setCharacterSize(22);
+        textos[i].setFillColor(sf::Color::White);
+
+        if (defensa != nullptr)
+        {
+            textos[i].setString(
+                defensa->getNombre() +
+                "\nNivel: " +
+                std::to_string(colocada.getNivelActual()) +
+                " | Posicion: " +
+                std::to_string(colocada.getPosicion())
+            );
+        }
+        else
+        {
+            textos[i].setString("Defensa no disponible");
+            botones[i].setFillColor(sf::Color(80, 80, 80));
+        }
+
+        textos[i].setPosition(
+            botones[i].getPosition().x + 20,
+            botones[i].getPosition().y + 5
+        );
+    }
+
+    // Mensaje si no hay defensas
+    sf::Text mensaje;
+    mensaje.setFont(fuente);
+    mensaje.setString("Todavia no construiste defensas.");
+    mensaje.setCharacterSize(25);
+    mensaje.setFillColor(sf::Color::White);
+    mensaje.setPosition(400, 350);
+
+    // Boton volver
+    sf::RectangleShape botonVolver;
+    botonVolver.setSize(sf::Vector2f(200, 60));
+    botonVolver.setPosition(500, 700);
+    botonVolver.setFillColor(sf::Color(120, 40, 40));
+
+    sf::Text textoVolver;
+    textoVolver.setFont(fuente);
+    textoVolver.setString("VOLVER");
+    textoVolver.setCharacterSize(22);
+    textoVolver.setFillColor(sf::Color::White);
+    textoVolver.setPosition(555, 715);
+
+    // Ciclo de la ventana
+    while (ventana.isOpen())
+    {
+        sf::Event evento;
+
+        while (ventana.pollEvent(evento))
+        {
+            if (evento.type == sf::Event::Closed)
+            {
+                ventana.close();
+                return 0;
+            }
+
+            if (evento.type == sf::Event::MouseButtonPressed &&
+                evento.mouseButton.button == sf::Mouse::Left)
+            {
+                sf::Vector2f mouse = ventana.mapPixelToCoords(
+                    sf::Vector2i(evento.mouseButton.x,
+                                 evento.mouseButton.y)
+                );
+
+                if (botonVolver.getGlobalBounds().contains(mouse))
+                {
+                    return 0;
+                }
+
+                for (int i = 0; i < cantidad; i++)
+                {
+                    if (botones[i].getGlobalBounds().contains(mouse))
+                    {
+                        if (partida.getDefensaColocada(i)
+                                   .getDefensa() != nullptr)
+                        {
+                            return i + 1;
+                        }
+                    }
+                }
+            }
+        }
+
+        ventana.clear(sf::Color(20, 20, 35));
+
+        ventana.draw(tituloMejora);
+        ventana.draw(textoOro);
+
+        if (cantidad == 0)
+        {
+            ventana.draw(mensaje);
+        }
+
+        for (int i = 0; i < cantidad; i++)
+        {
+            ventana.draw(botones[i]);
+            ventana.draw(textos[i]);
+        }
+
+        ventana.draw(botonVolver);
+        ventana.draw(textoVolver);
+
+        ventana.display();
+    }
+
+    return 0;
+}
+void Interfaz::mostrarMensaje(const std::string& mensaje, bool exito)
+{
+    sf::Text texto;
+    texto.setFont(fuente);
+    texto.setString(mensaje);
+    texto.setCharacterSize(28);
+
+    if (exito)
+        texto.setFillColor(sf::Color(100, 220, 100));
+    else
+        texto.setFillColor(sf::Color(240, 80, 80));
+
+    // Centrar el mensaje
+    sf::FloatRect limites = texto.getLocalBounds();
+
+    texto.setOrigin(
+        limites.left + limites.width / 2,
+        limites.top + limites.height / 2
+    );
+
+    texto.setPosition(600, 350);
+
+    // Boton aceptar
+    sf::RectangleShape botonAceptar;
+    botonAceptar.setSize(sf::Vector2f(250, 60));
+    botonAceptar.setPosition(475, 450);
+    botonAceptar.setFillColor(sf::Color(90, 65, 35));
+
+    sf::Text textoAceptar;
+    textoAceptar.setFont(fuente);
+    textoAceptar.setString("ACEPTAR");
+    textoAceptar.setCharacterSize(25);
+    textoAceptar.setFillColor(sf::Color::White);
+    textoAceptar.setPosition(540, 465);
+
+    while (ventana.isOpen())
+    {
+        sf::Event evento;
+
+        while (ventana.pollEvent(evento))
+        {
+            if (evento.type == sf::Event::Closed)
+            {
+                ventana.close();
+                return;
+            }
+
+            if (evento.type == sf::Event::MouseButtonPressed &&
+                evento.mouseButton.button == sf::Mouse::Left)
+            {
+                sf::Vector2f mouse = ventana.mapPixelToCoords(
+                    sf::Vector2i(evento.mouseButton.x,
+                                 evento.mouseButton.y)
+                );
+
+                if (botonAceptar.getGlobalBounds().contains(mouse))
+                {
+                    return;
+                }
+            }
+        }
+
+        ventana.clear(sf::Color(20, 20, 35));
+
+        ventana.draw(texto);
+        ventana.draw(botonAceptar);
+        ventana.draw(textoAceptar);
+
+        ventana.display();
+    }
+}
+void Interfaz::dibujarCombate(const Partida& partida)
+{
+    ventana.clear(sf::Color(20, 20, 35));
+
+    // TITULO
+    sf::Text tituloCombate;
+    tituloCombate.setFont(fuente);
+    tituloCombate.setString("DEFENSA DE ELDORIA");
+    tituloCombate.setCharacterSize(40);
+    tituloCombate.setFillColor(sf::Color(218, 165, 32));
+    tituloCombate.setPosition(350, 20);
+
+    ventana.draw(tituloCombate);
+
+    // RECURSOS
+    sf::Text recursos;
+    recursos.setFont(fuente);
+    recursos.setCharacterSize(25);
+    recursos.setFillColor(sf::Color::White);
+
+    recursos.setString(
+        "Dia: " + std::to_string(partida.getDia()) + "/7" +
+        "     Oro: " + std::to_string(partida.getDinero()) +
+        "     Puntaje: " + std::to_string(partida.getPuntaje())
+    );
+
+    recursos.setPosition(300, 90);
+
+    ventana.draw(recursos);
+
+    // TERRENO
+    sf::RectangleShape terreno;
+    terreno.setSize(sf::Vector2f(1100, 400));
+    terreno.setPosition(50, 180);
+    terreno.setFillColor(sf::Color(45, 85, 45));
+
+    ventana.draw(terreno);
+
+    // CAMINO DE LOS ENEMIGOS
+    sf::RectangleShape camino;
+    camino.setSize(sf::Vector2f(1000, 100));
+    camino.setPosition(80, 350);
+    camino.setFillColor(sf::Color(145, 110, 75));
+
+    ventana.draw(camino);
+
+    // POSICIONES DISPONIBLES
+    for (int i = 1; i <= 9; i++)
+    {
+        sf::RectangleShape posicion;
+
+        posicion.setSize(sf::Vector2f(65, 65));
+        posicion.setPosition(80 + i * 90 - 32, 250);
+        posicion.setFillColor(sf::Color(65, 105, 65));
+        posicion.setOutlineThickness(2);
+        posicion.setOutlineColor(sf::Color(150, 150, 150));
+
+        ventana.draw(posicion);
+
+        sf::Text numero;
+        numero.setFont(fuente);
+        numero.setString(std::to_string(i));
+        numero.setCharacterSize(18);
+        numero.setFillColor(sf::Color::White);
+        numero.setPosition(80 + i * 90 - 5, 220);
+
+        ventana.draw(numero);
+    }
+
+    // DIBUJAR DEFENSAS CONSTRUIDAS
+    for (int i = 0; i < partida.getCantidadDefensas(); i++)
+    {
+        const DefensaColocada& colocada =
+            partida.getDefensaColocada(i);
+
+        Defensa* defensa = colocada.getDefensa();
+
+        if (defensa == nullptr || defensa->estaEliminada())
+            continue;
+
+        // La muralla no ocupa una posicion del camino
+        if (dynamic_cast<Muralla*>(defensa) != nullptr)
+            continue;
+
+        sf::RectangleShape torre;
+
+        torre.setSize(sf::Vector2f(60, 60));
+
+        torre.setPosition(
+            80 + colocada.getPosicion() * 90 - 30,
+            252
+        );
+
+        // Color segun el tipo de torre
+        if (dynamic_cast<TorreArquera*>(defensa) != nullptr)
+        {
+            torre.setFillColor(sf::Color(160, 160, 160));
+        }
+        else if (dynamic_cast<TorreFuego*>(defensa) != nullptr)
+        {
+            torre.setFillColor(sf::Color(220, 70, 30));
+        }
+        else if (dynamic_cast<TorreHielo*>(defensa) != nullptr)
+        {
+            torre.setFillColor(sf::Color(80, 180, 240));
+        }
+
+        // Torre desactivada por un evento
+        if (defensa->estaDesactivada())
+        {
+            torre.setFillColor(sf::Color(70, 70, 70));
+        }
+
+        ventana.draw(torre);
+
+        // Nivel de la torre
+        sf::Text nivel;
+        nivel.setFont(fuente);
+        nivel.setCharacterSize(18);
+        nivel.setFillColor(sf::Color::White);
+
+        nivel.setString(
+            "N" + std::to_string(defensa->getNivel())
+        );
+
+        nivel.setPosition(
+            torre.getPosition().x + 17,
+            torre.getPosition().y + 17
+        );
+
+        ventana.draw(nivel);
+    }
+
+    // FORTALEZA
+    sf::RectangleShape castillo;
+
+    castillo.setSize(sf::Vector2f(110, 180));
+    castillo.setPosition(980, 290);
+    castillo.setFillColor(sf::Color(130, 130, 140));
+    castillo.setOutlineThickness(3);
+    castillo.setOutlineColor(sf::Color(70, 70, 80));
+
+    ventana.draw(castillo);
+
+    // Puerta del castillo
+    sf::RectangleShape puerta;
+    puerta.setSize(sf::Vector2f(40, 65));
+    puerta.setPosition(1015, 405);
+    puerta.setFillColor(sf::Color(90, 65, 35));
+
+    ventana.draw(puerta);
+
+    // ENEMIGOS ACTIVOS
+    const Oleada* oleada = partida.getOleadaActual();
+
+    if (oleada != nullptr)
+    {
+        const std::vector<Enemigo*>& enemigos =
+            oleada->getEnemigos();
+
+        for (int i = 0;
+             i < oleada->getCantidadActivos() &&
+             i < (int)enemigos.size(); i++)
+        {
+            Enemigo* enemigo = enemigos[i];
+
+            if (enemigo == nullptr || enemigo->fueEliminado())
+                continue;
+
+            sf::CircleShape figura(18);
+
+            figura.setFillColor(sf::Color(130, 180, 50));
+            figura.setOutlineThickness(2);
+            figura.setOutlineColor(sf::Color(40, 60, 20));
+
+            figura.setOrigin(18, 18);
+
+            figura.setPosition(
+                80 + enemigo->getPosicion() * 90,
+                400
+            );
+
+            ventana.draw(figura);
+
+            // Vida restante del enemigo
+            sf::Text vida;
+            vida.setFont(fuente);
+            vida.setCharacterSize(16);
+            vida.setFillColor(sf::Color::White);
+
+            vida.setString(
+                std::to_string(enemigo->getVida())
+            );
+
+            vida.setPosition(
+                figura.getPosition().x - 10,
+                figura.getPosition().y - 40
+            );
+
+            ventana.draw(vida);
+        }
+    }
+
+    // RESISTENCIA DE LA FORTALEZA
+    sf::Text resistencia;
+    resistencia.setFont(fuente);
+    resistencia.setCharacterSize(23);
+    resistencia.setFillColor(sf::Color::White);
+
+    resistencia.setString(
+        "Resistencia de la fortaleza: " +
+        std::to_string(partida.getResistencia()) +
+        " / " +
+        std::to_string(partida.getResistenciaMaxima())
+    );
+
+    resistencia.setPosition(350, 600);
+
+    ventana.draw(resistencia);
+
+    // Barra de resistencia: fondo
+    sf::RectangleShape fondoBarra;
+
+    fondoBarra.setSize(sf::Vector2f(600, 25));
+    fondoBarra.setPosition(300, 640);
+    fondoBarra.setFillColor(sf::Color(130, 40, 40));
+
+    ventana.draw(fondoBarra);
+
+    // Calcular porcentaje de resistencia
+    float porcentaje = 0.0f;
+
+    if (partida.getResistenciaMaxima() > 0)
+    {
+        porcentaje =
+            (float)partida.getResistencia() /
+            partida.getResistenciaMaxima();
+    }
+
+    if (porcentaje < 0.0f)
+        porcentaje = 0.0f;
+
+    if (porcentaje > 1.0f)
+        porcentaje = 1.0f;
+
+    // Barra de resistencia actual
+    sf::RectangleShape barra;
+
+    barra.setSize(
+        sf::Vector2f(600 * porcentaje, 25)
+    );
+
+    barra.setPosition(300, 640);
+    barra.setFillColor(sf::Color(70, 180, 70));
+
+    ventana.draw(barra);
+
+    // EVENTO ACTUAL
+    sf::Text evento;
+    evento.setFont(fuente);
+    evento.setCharacterSize(20);
+    evento.setFillColor(sf::Color(218, 165, 32));
+
+    if (!partida.getNombreEvento().empty())
+    {
+        evento.setString(
+            "Evento: " + partida.getNombreEvento() +
+            "\n" + partida.getDescripcionEvento()
+        );
+    }
+
+    evento.setPosition(300, 700);
+
+    ventana.draw(evento);
+
+    // Mostrar todo lo dibujado
+    ventana.display();
+}
+void Interfaz::mostrarOleada(Partida& partida)
+{
+    int diaInicial = partida.getDia();
+
+    partida.iniciarOleada();
+
+    while (ventana.isOpen() &&
+           partida.getDia() == diaInicial &&
+           !partida.partidaTerminada())
+    {
+        procesarEventos();
+
+        if (!ventana.isOpen())
+            return;
+
+        partida.actualizarPartida();
+
+        if (partida.getDia() == diaInicial &&
+            !partida.partidaTerminada())
+        {
+            dibujarCombate(partida);
+        }
+    }
+
+    if (!ventana.isOpen())
+        return;
+
+    if (!partida.partidaTerminada())
+    {
+        mostrarMensaje(
+            "Oleada superada! Preparate para el dia " +
+            std::to_string(partida.getDia()),
+            true
+        );
+    }
+}
+void Interfaz::mostrarRecursos(const Partida& partida)
+{
+    // TITULO
+    sf::Text tituloRecursos;
+    tituloRecursos.setFont(fuente);
+    tituloRecursos.setString("RECURSOS DE ELDORIA");
+    tituloRecursos.setCharacterSize(45);
+    tituloRecursos.setFillColor(sf::Color(218, 165, 32));
+    tituloRecursos.setPosition(310, 40);
+
+    // NOMBRES DE LOS RECURSOS
+    std::string nombres[6] = {
+        "Dia actual",
+        "Oro disponible",
+        "Vidas",
+        "Puntaje",
+        "Defensas construidas",
+        "Resistencia"
+    };
+
+    // VALORES DE LOS RECURSOS
+    std::string valores[6] = {
+        std::to_string(partida.getDia()) + " / 7",
+        std::to_string(partida.getDinero()),
+        std::to_string(partida.getVidas()),
+        std::to_string(partida.getPuntaje()),
+        std::to_string(partida.getCantidadDefensas()),
+        std::to_string(partida.getResistencia()) +
+        " / " +
+        std::to_string(partida.getResistenciaMaxima())
+    };
+
+    // COLORES DE LOS VALORES
+    sf::Color colores[6] = {
+        sf::Color::White,
+        sf::Color(218, 165, 32),
+        sf::Color(240, 100, 100),
+        sf::Color(218, 165, 32),
+        sf::Color::White,
+        sf::Color(100, 220, 100)
+    };
+
+    // VECTORES ESTATICOS PARA LOS RECUADROS
+    sf::RectangleShape recuadros[6];
+    sf::Text textosNombres[6];
+    sf::Text textosValores[6];
+
+    for (int i = 0; i < 6; i++)
+    {
+        int columna = i % 2;
+        int fila = i / 2;
+
+        float x = 100 + columna * 520;
+        float y = 140 + fila * 150;
+
+        // RECUADRO
+        recuadros[i].setSize(sf::Vector2f(480, 120));
+        recuadros[i].setPosition(x, y);
+        recuadros[i].setFillColor(sf::Color(37, 37, 54));
+        recuadros[i].setOutlineThickness(2);
+        recuadros[i].setOutlineColor(sf::Color(90, 65, 35));
+
+        // NOMBRE DEL RECURSO
+        textosNombres[i].setFont(fuente);
+        textosNombres[i].setString(nombres[i]);
+        textosNombres[i].setCharacterSize(24);
+        textosNombres[i].setFillColor(sf::Color::White);
+
+        sf::FloatRect limitesNombre =
+            textosNombres[i].getLocalBounds();
+
+        textosNombres[i].setOrigin(
+            limitesNombre.left + limitesNombre.width / 2,
+            limitesNombre.top + limitesNombre.height / 2
+        );
+
+        textosNombres[i].setPosition(x + 240, y + 30);
+
+        // VALOR DEL RECURSO
+        textosValores[i].setFont(fuente);
+        textosValores[i].setString(valores[i]);
+        textosValores[i].setCharacterSize(35);
+        textosValores[i].setFillColor(colores[i]);
+
+        sf::FloatRect limitesValor =
+            textosValores[i].getLocalBounds();
+
+        textosValores[i].setOrigin(
+            limitesValor.left + limitesValor.width / 2,
+            limitesValor.top + limitesValor.height / 2
+        );
+
+        textosValores[i].setPosition(x + 240, y + 80);
+    }
+
+    // BARRA DE RESISTENCIA
+    float porcentaje = 0.0f;
+
+    if (partida.getResistenciaMaxima() > 0)
+    {
+        porcentaje =
+            (float)partida.getResistencia() /
+            partida.getResistenciaMaxima();
+    }
+
+    if (porcentaje < 0.0f)
+        porcentaje = 0.0f;
+
+    if (porcentaje > 1.0f)
+        porcentaje = 1.0f;
+
+    sf::RectangleShape fondoBarra;
+    fondoBarra.setSize(sf::Vector2f(1000, 25));
+    fondoBarra.setPosition(100, 600);
+    fondoBarra.setFillColor(sf::Color(130, 40, 40));
+
+    sf::RectangleShape barra;
+    barra.setSize(sf::Vector2f(1000 * porcentaje, 25));
+    barra.setPosition(100, 600);
+    barra.setFillColor(sf::Color(70, 180, 70));
+
+    // BOTON VOLVER
+    sf::RectangleShape botonVolver;
+    botonVolver.setSize(sf::Vector2f(200, 60));
+    botonVolver.setPosition(500, 700);
+    botonVolver.setFillColor(sf::Color(120, 40, 40));
+
+    sf::Text textoVolver;
+    textoVolver.setFont(fuente);
+    textoVolver.setString("VOLVER");
+    textoVolver.setCharacterSize(25);
+    textoVolver.setFillColor(sf::Color::White);
+    textoVolver.setPosition(550, 715);
+
+    // CICLO DE LA VENTANA
+    while (ventana.isOpen())
+    {
+        sf::Event evento;
+
+        while (ventana.pollEvent(evento))
+        {
+            if (evento.type == sf::Event::Closed)
+            {
+                ventana.close();
+                return;
+            }
+
+            if (evento.type == sf::Event::KeyPressed &&
+                evento.key.code == sf::Keyboard::Escape)
+            {
+                return;
+            }
+
+            if (evento.type == sf::Event::MouseButtonPressed &&
+                evento.mouseButton.button == sf::Mouse::Left)
+            {
+                sf::Vector2f mouse = ventana.mapPixelToCoords(
+                    sf::Vector2i(evento.mouseButton.x,
+                                 evento.mouseButton.y)
+                );
+
+                if (botonVolver.getGlobalBounds().contains(mouse))
+                {
+                    return;
+                }
+            }
+        }
+
+        ventana.clear(sf::Color(20, 20, 35));
+
+        ventana.draw(tituloRecursos);
+
+        for (int i = 0; i < 6; i++)
+        {
+            ventana.draw(recuadros[i]);
+            ventana.draw(textosNombres[i]);
+            ventana.draw(textosValores[i]);
+        }
+
+        ventana.draw(fondoBarra);
+        ventana.draw(barra);
+
+        ventana.draw(botonVolver);
+        ventana.draw(textoVolver);
+
+        ventana.display();
+    }
+}
+void Interfaz::mostrarEstadisticasFinales(
+    const Partida& partida,
+    const Jugador& jugador)
+{
+    bool victoria = partida.getEstado() == "Victoria";
+
+    // TITULO
+    sf::Text tituloFinal;
+    tituloFinal.setFont(fuente);
+    tituloFinal.setCharacterSize(65);
+
+    if (victoria)
+    {
+        tituloFinal.setString("VICTORIA!");
+        tituloFinal.setFillColor(sf::Color(218, 165, 32));
+    }
+    else
+    {
+        tituloFinal.setString("DERROTA!");
+        tituloFinal.setFillColor(sf::Color(220, 70, 70));
+    }
+
+    sf::FloatRect limites = tituloFinal.getLocalBounds();
+
+    tituloFinal.setOrigin(
+        limites.left + limites.width / 2,
+        limites.top + limites.height / 2
+    );
+
+    tituloFinal.setPosition(600, 80);
+
+    // MENSAJE FINAL
+    sf::Text mensaje;
+    mensaje.setFont(fuente);
+    mensaje.setCharacterSize(28);
+    mensaje.setFillColor(sf::Color::White);
+
+    if (victoria)
+    {
+        mensaje.setString(
+            "El reino de Eldoria ha sido salvado."
+        );
+    }
+    else
+    {
+        mensaje.setString(
+            "La fortaleza ha caido ante Mordak."
+        );
+    }
+
+    limites = mensaje.getLocalBounds();
+
+    mensaje.setOrigin(
+        limites.left + limites.width / 2,
+        limites.top + limites.height / 2
+    );
+
+    mensaje.setPosition(600, 150);
+
+    // SUBTITULO
+    sf::Text subtitulo;
+    subtitulo.setFont(fuente);
+    subtitulo.setString("ESTADISTICAS FINALES");
+    subtitulo.setCharacterSize(32);
+    subtitulo.setFillColor(sf::Color(218, 165, 32));
+    subtitulo.setPosition(400, 210);
+
+    // PANEL DE ESTADISTICAS
+    sf::RectangleShape panel;
+    panel.setSize(sf::Vector2f(800, 380));
+    panel.setPosition(200, 260);
+    panel.setFillColor(sf::Color(37, 37, 54));
+    panel.setOutlineThickness(2);
+    panel.setOutlineColor(sf::Color(90, 65, 35));
+
+    // NOMBRES DE LAS ESTADISTICAS
+    std::string nombres[6] = {
+        "Jugador:",
+        "Dia alcanzado:",
+        "Puntaje final:",
+        "Oro restante:",
+        "Defensas construidas:",
+        "Resistencia final:"
+    };
+
+    // VALORES DE LAS ESTADISTICAS
+    std::string valores[6] = {
+        jugador.getNombre(),
+
+        std::to_string(partida.getDia()) + " / 7",
+
+        std::to_string(partida.getPuntaje()),
+
+        std::to_string(partida.getDinero()),
+
+        std::to_string(partida.getCantidadDefensas()),
+
+        std::to_string(partida.getResistencia()) +
+        " / " +
+        std::to_string(partida.getResistenciaMaxima())
+    };
+
+    sf::Text textosNombres[6];
+    sf::Text textosValores[6];
+
+    for (int i = 0; i < 6; i++)
+    {
+        float y = 290 + i * 55;
+
+        // NOMBRE
+        textosNombres[i].setFont(fuente);
+        textosNombres[i].setString(nombres[i]);
+        textosNombres[i].setCharacterSize(26);
+        textosNombres[i].setFillColor(sf::Color::White);
+        textosNombres[i].setPosition(240, y);
+
+        // VALOR
+        textosValores[i].setFont(fuente);
+        textosValores[i].setString(valores[i]);
+        textosValores[i].setCharacterSize(26);
+        textosValores[i].setFillColor(
+            sf::Color(218, 165, 32)
+        );
+
+        textosValores[i].setPosition(700, y);
+    }
+
+    // BOTON FINALIZAR
+    sf::RectangleShape botonFinalizar;
+    botonFinalizar.setSize(sf::Vector2f(250, 60));
+    botonFinalizar.setPosition(475, 700);
+    botonFinalizar.setFillColor(sf::Color(90, 65, 35));
+
+    sf::Text textoFinalizar;
+    textoFinalizar.setFont(fuente);
+    textoFinalizar.setString("FINALIZAR");
+    textoFinalizar.setCharacterSize(25);
+    textoFinalizar.setFillColor(sf::Color::White);
+
+    limites = textoFinalizar.getLocalBounds();
+
+    textoFinalizar.setOrigin(
+        limites.left + limites.width / 2,
+        limites.top + limites.height / 2
+    );
+
+    textoFinalizar.setPosition(600, 730);
+
+    // CICLO DE LA VENTANA
+    while (ventana.isOpen())
+    {
+        sf::Event evento;
+
+        while (ventana.pollEvent(evento))
+        {
+            if (evento.type == sf::Event::Closed)
+            {
+                ventana.close();
+                return;
+            }
+
+            if (evento.type == sf::Event::MouseButtonPressed &&
+                evento.mouseButton.button == sf::Mouse::Left)
+            {
+                sf::Vector2f mouse = ventana.mapPixelToCoords(
+                    sf::Vector2i(evento.mouseButton.x,
+                                 evento.mouseButton.y)
+                );
+
+                if (botonFinalizar.getGlobalBounds().contains(mouse))
+                {
+                    return;
+                }
+            }
+        }
+
+        ventana.clear(sf::Color(20, 20, 35));
+
+        ventana.draw(tituloFinal);
+        ventana.draw(mensaje);
+        ventana.draw(subtitulo);
+        ventana.draw(panel);
+
+        for (int i = 0; i < 6; i++)
+        {
+            ventana.draw(textosNombres[i]);
+            ventana.draw(textosValores[i]);
+        }
+
+        ventana.draw(botonFinalizar);
+        ventana.draw(textoFinalizar);
+
+        ventana.display();
+    }
+}
+
